@@ -53,6 +53,17 @@ else
 
 Demo [online](https://phpsandbox.io/e/x/h1r2e)
 
+### Calcolo del codice fiscale
+
+```php
+$codice = CodiceFiscale::calcolaCodiceFiscale('Rossi', 'Mario', new DateTime('1980-01-01'), 'M', 'H501');
+// RSSMRA80A01H501U
+```
+
+Torna il codice di base, senza omocodia. Le lettere accentate sono ricondotte alla lettera base,
+spazi e apostrofi sono ignorati. Se un dato non è utilizzabile viene lanciata una
+`InvalidArgumentException`. Il codice catastale è controllato solo nella forma.
+
 ### Validazione del codice catastale
 
 Le tre cifre del codice catastale non sono verificate: servirebbe l'elenco completo, e

@@ -243,6 +243,27 @@ class CodiceFiscale
     ];
 
     /**
+     * Lettere accentate e varianti ricondotte alla lettera base prima del calcolo
+     * delle terne. Le altre lettere non latine sono scartate.
+     */
+    private const LISTA_TRASLITTERAZIONE = [
+        "À" => "A", "Á" => "A", "Â" => "A", "Ã" => "A", "Ä" => "A", "Å" => "A",
+        "à" => "A", "á" => "A", "â" => "A", "ã" => "A", "ä" => "A", "å" => "A",
+        "È" => "E", "É" => "E", "Ê" => "E", "Ë" => "E",
+        "è" => "E", "é" => "E", "ê" => "E", "ë" => "E",
+        "Ì" => "I", "Í" => "I", "Î" => "I", "Ï" => "I",
+        "ì" => "I", "í" => "I", "î" => "I", "ï" => "I",
+        "Ò" => "O", "Ó" => "O", "Ô" => "O", "Õ" => "O", "Ö" => "O",
+        "ò" => "O", "ó" => "O", "ô" => "O", "õ" => "O", "ö" => "O",
+        "Ù" => "U", "Ú" => "U", "Û" => "U", "Ü" => "U",
+        "ù" => "U", "ú" => "U", "û" => "U", "ü" => "U",
+        "Ç" => "C", "ç" => "C", "Ñ" => "N", "ñ" => "N"
+    ];
+
+    // Forma del codice catastale accettata dal calcolo
+    private const REGEX_COMUNE = '/^[A-ILMZ][0-9]{3}$/';
+
+    /**
      * Lista messaggi di Errore
      */
     private const LISTA_ERRORI = [
@@ -442,18 +463,8 @@ class CodiceFiscale
             return $this->impostaErrore(2);
         }
 
-        // Somma dei pesi dei primi 15 caratteri, calcolata sul codice NON normalizzato
-        // perché il carattere di controllo è calcolato sulla forma omocodica
-        $somma = self::LISTA_CARATTERI_DISPARI[$codiceFiscale[14]];
-
-        // Giro sui primi 14 elementi a passo due
-        for ($i = 0; $i < 13; $i += 2) {
-            $somma += self::LISTA_CARATTERI_DISPARI[$codiceFiscale[$i]]
-                + self::LISTA_CARATTERI_PARI[$codiceFiscale[$i + 1]];
-        }
-
-        // Verifica congruenza dei valori calcolati sui primi 15 caratteri, con il codice di controllo (carattere 16)
-        if (self::LISTA_CODICE_CONTROLLO[$somma % 26] !== $codiceFiscale[15]) {
+        // Il carattere di controllo è calcolato sulla forma omocodica, quindi sul codice NON normalizzato
+        if (self::calcolaCarattereControllo($codiceFiscale) !== $codiceFiscale[15]) {
             return $this->impostaErrore(4);
         }
 
@@ -509,6 +520,101 @@ class CodiceFiscale
         $this->errore = null;
 
         return true;
+    }
+
+    /**
+     * Calcola il codice fiscale a partire dai dati anagrafici.
+     *
+     * Torna sempre il codice di base, senza alterazione per omocodia. Il codice
+     * catastale non e' verificato sull'elenco dei comuni, solo nella forma.
+     *
+     * @param string $cognome
+     * @param string $nome
+     * @param \DateTimeInterface $dataNascita
+     * @param string $sesso "M" oppure "F"
+     * @param string $comuneNascita codice catastale, per esempio "H501"
+     * @return string
+     * @throws \InvalidArgumentException se un dato non e' utilizzabile
+     */
+    public static function calcolaCodiceFiscale(
+        string $cognome,
+        string $nome,
+        \DateTimeInterface $dataNascita,
+        string $sesso,
+        string $comuneNascita
+    ): string {
+        $sesso = \strtoupper($sesso);
+        if ($sesso !== self::CHAR_MASCHIO && $sesso !== self::CHAR_FEMMINA) {
+            throw new \InvalidArgumentException("Sesso non valido");
+        }
+
+        $comuneNascita = \strtoupper($comuneNascita);
+        if (!\preg_match(self::REGEX_COMUNE, $comuneNascita)) {
+            throw new \InvalidArgumentException("Codice del comune non valido");
+        }
+
+        $giorno = (int) $dataNascita->format("j");
+        if ($sesso === self::CHAR_FEMMINA) {
+            $giorno += self::OFFSET_FEMMINA;
+        }
+
+        $codice = self::calcolaTerna($cognome, false, "Cognome")
+            . self::calcolaTerna($nome, true, "Nome")
+            . $dataNascita->format("y")
+            . \array_search($dataNascita->format("m"), self::LISTA_DEC_MESI, true)
+            . \sprintf("%02d", $giorno)
+            . $comuneNascita;
+
+        return $codice . self::calcolaCarattereControllo($codice);
+    }
+
+    /**
+     * Calcola la terna di cognome o nome: consonanti, poi vocali, poi X.
+     * Per il nome con piu' di tre consonanti si prendono la prima, la terza e la quarta.
+     *
+     * @param string $valore
+     * @param bool $isNome
+     * @param string $campo nome del campo per il messaggio di errore
+     * @return string
+     */
+    private static function calcolaTerna(string $valore, bool $isNome, string $campo): string
+    {
+        $lettere = (string) \preg_replace(
+            '/[^A-Z]/',
+            '',
+            \strtoupper(\strtr($valore, self::LISTA_TRASLITTERAZIONE))
+        );
+        if ($lettere === "") {
+            throw new \InvalidArgumentException($campo . " non valido");
+        }
+
+        $consonanti = (string) \preg_replace('/[AEIOU]/', '', $lettere);
+        $vocali = (string) \preg_replace('/[^AEIOU]/', '', $lettere);
+
+        if ($isNome && \strlen($consonanti) > 3) {
+            return $consonanti[0] . $consonanti[2] . $consonanti[3];
+        }
+
+        return \substr($consonanti . $vocali . "XXX", 0, 3);
+    }
+
+    /**
+     * Calcola il carattere di controllo sui primi 15 caratteri del codice.
+     *
+     * @param string $codice almeno 15 caratteri gia' validati
+     * @return string
+     */
+    private static function calcolaCarattereControllo(string $codice): string
+    {
+        $somma = self::LISTA_CARATTERI_DISPARI[$codice[14]];
+
+        // Giro sui primi 14 elementi a passo due
+        for ($i = 0; $i < 13; $i += 2) {
+            $somma += self::LISTA_CARATTERI_DISPARI[$codice[$i]]
+                + self::LISTA_CARATTERI_PARI[$codice[$i + 1]];
+        }
+
+        return self::LISTA_CODICE_CONTROLLO[$somma % 26];
     }
 
     /**
