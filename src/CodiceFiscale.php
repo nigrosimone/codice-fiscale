@@ -569,6 +569,45 @@ class CodiceFiscale
     }
 
     /**
+     * Verifica che il codice fiscale corrisponda ai dati anagrafici.
+     *
+     * Il codice deve essere valido; un codice omocodico corrisponde se la sua
+     * forma di base coincide con quella calcolata dai dati.
+     *
+     * @param string $codiceFiscale
+     * @param string $cognome
+     * @param string $nome
+     * @param \DateTimeInterface $dataNascita
+     * @param string $sesso "M" oppure "F"
+     * @param string $comuneNascita codice catastale, per esempio "H501"
+     * @return bool
+     * @throws \InvalidArgumentException se un dato anagrafico non e' utilizzabile
+     */
+    public static function verificaDatiAnagrafici(
+        string $codiceFiscale,
+        string $cognome,
+        string $nome,
+        \DateTimeInterface $dataNascita,
+        string $sesso,
+        string $comuneNascita
+    ): bool {
+        $atteso = self::calcolaCodiceFiscale($cognome, $nome, $dataNascita, $sesso, $comuneNascita);
+
+        if (!(new self())->validaCodiceFiscale($codiceFiscale)) {
+            return false;
+        }
+
+        // Il codice e' valido, quindi le lettere di omocodia sono gia' nella forma canonica
+        $codiceFiscale = \strtoupper($codiceFiscale);
+        foreach (self::LISTA_SOST_OMOCODIA as $posizione) {
+            $codiceFiscale[$posizione] = self::LISTA_DEC_OMOCODIA[$codiceFiscale[$posizione]]
+                ?? $codiceFiscale[$posizione];
+        }
+
+        return \substr($codiceFiscale, 0, 15) === \substr($atteso, 0, 15);
+    }
+
+    /**
      * Calcola la terna di cognome o nome: consonanti, poi vocali, poi X.
      * Per il nome con piu' di tre consonanti si prendono la prima, la terza e la quarta.
      *

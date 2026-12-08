@@ -64,6 +64,16 @@ Torna il codice di base, senza omocodia. Le lettere accentate sono ricondotte al
 spazi e apostrofi sono ignorati. Se un dato non è utilizzabile viene lanciata una
 `InvalidArgumentException`. Il codice catastale è controllato solo nella forma.
 
+### Verifica dei dati anagrafici
+
+```php
+CodiceFiscale::verificaDatiAnagrafici('RSSMRA80A01H50MM', 'Rossi', 'Mario', new DateTime('1980-01-01'), 'M', 'H501'); // true
+```
+
+Torna `true` se il codice è valido e corrisponde ai dati, anche quando è omocodico. Il confronto
+è fatto sul codice, quindi persone con le stesse terne (Rossi e Russo) o nate a 100 anni di
+distanza non si distinguono.
+
 ### Validazione del codice catastale
 
 Le tre cifre del codice catastale non sono verificate: servirebbe l'elenco completo, e
