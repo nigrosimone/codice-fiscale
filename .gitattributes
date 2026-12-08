@@ -1,0 +1,12 @@
+# Escluso dal pacchetto installato con Composer: restano src/, LICENSE, README.md e composer.json
+/.github            export-ignore
+/.gitattributes     export-ignore
+/.gitignore         export-ignore
+/benchmark          export-ignore
+/scripts            export-ignore
+/tests              export-ignore
+/web                export-ignore
+/Esempio.php        export-ignore
+/SECURITY.md        export-ignore
+/composer.lock      export-ignore
+/phpunit.xml.dist   export-ignore
