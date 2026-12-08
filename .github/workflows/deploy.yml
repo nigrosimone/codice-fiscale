@@ -1,0 +1,60 @@
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'web/**'
+      - 'src/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Test
+        run: |
+          composer install --no-interaction --no-progress
+          vendor/bin/phpunit
+          php -l web/index.php
+
+      # Online la pagina carica la libreria da lib/, che non deve essere raggiungibile dal browser
+      - name: Prepare
+        run: |
+          mkdir -p deploy/lib
+          cp web/index.php deploy/
+          cp src/*.php deploy/lib/
+          printf 'Require all denied\n' > deploy/lib/.htaccess
+
+      # Come in sndesign.it: un file alla volta con curl su FTPS, la pagina per ultima
+      - name: Upload to Aruba
+        working-directory: deploy
+        env:
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          for file in lib/.htaccess lib/RisultatoValidazione.php lib/CodiceFiscale.php index.php; do
+            echo "$file"
+            curl -sS --fail --ssl-reqd --ftp-create-dirs --retry 3 --user "$FTP_USERNAME:$FTP_PASSWORD" \
+              -T "$file" "ftp://ftplnx02.aruba.it/www.sndesign.it/codice-fiscale/$file"
+          done
+
+      - name: Check the live page
+        run: |
+          url=https://www.sndesign.it/codice-fiscale/
+          curl -sS --fail "$url" | grep -q '<title>Codice fiscale'
+          curl -sS --fail -d 'azione=verifica&codice=LRNCST94B08F10QZ' "$url" | grep -q 'LRNCST94B08F104C'
+          curl -sS --fail -d 'azione=calcola&cognome=Rossi&nome=Mario&data=1980-01-01&sesso=M&comune=H501' "$url" |
+            grep -q 'RSSMRA80A01H501U'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "${url}lib/CodiceFiscale.php")" = 403
