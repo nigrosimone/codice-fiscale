@@ -1,6 +1,6 @@
 {
 	"name" : "nigrosimone/codicefiscale",
-	"type" : "project",
+	"type" : "library",
 	"description" : "Libreria PHP per la validazione dei Codici Fiscali italiani a 16 caratteri con supporto per l'omocodia",
 	"license" : "MIT",
 	"config": {
@@ -47,11 +47,5 @@
 	},
 	"keywords" : [
 		"codice fiscale", "omocodia", "php"
-	],
-	"repositories" : [{
-			"type" : "git",
-			"url" : "https://github.com/nigrosimone/codice-fiscale.git",
-			"name" : "nigrosimone/codicefiscale"
-		}
 	]
 }
