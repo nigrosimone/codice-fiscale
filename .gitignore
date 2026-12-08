@@ -17,3 +17,7 @@ vendor
 /.settings
 /build
 /*.log
+
+# Elenco comuni generato dal deploy
+/web/comuni.php
+/web/comuni.txt

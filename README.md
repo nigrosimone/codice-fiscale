@@ -4,6 +4,10 @@
 
 Libreria PHP per la validazione dei Codici Fiscali italiani a 16 caratteri con supporto per l'omocodia. Leggera (circa 30 KB, senza dipendenze) e veloce (1'000'000 di codici fiscali validati in 3 secondi).
 
+**Provala online:** [sndesign.it/codice-fiscale](https://www.sndesign.it/codice-fiscale/), per verificare e calcolare un
+codice fiscale. La pagina è in [web/](web/) e viene pubblicata a ogni push su `master`, con l'elenco dei comuni e degli
+stati esteri scaricato da ANPR in quel momento.
+
 Oltre al carattere di controllo vengono verificati la forma del codice, il mese di nascita e la
 compatibilità del giorno con il mese (il 29 febbraio solo se le ultime due cifre dell'anno sono
 divisibili per 4). Le terne di cognome e nome sono validate nella struttura:

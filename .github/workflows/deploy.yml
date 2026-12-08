@@ -6,6 +6,7 @@ on:
     paths:
       - 'web/**'
       - 'src/**'
+      - 'scripts/**'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
@@ -29,6 +30,7 @@ jobs:
           vendor/bin/phpunit
           php -l web/index.php
           php -l web/app.php
+          php -l scripts/genera-comuni.php
 
       # Online la pagina carica la libreria da lib/, che non deve essere raggiungibile dal browser
       - name: Prepare
@@ -38,6 +40,10 @@ jobs:
           cp src/*.php deploy/lib/
           printf 'Require all denied\n' > deploy/lib/.htaccess
 
+      # Elenco aggiornato a ogni deploy: se ANPR non risponde o i dati non sono plausibili, il deploy si ferma
+      - name: Comuni
+        run: php scripts/genera-comuni.php deploy
+
       # Come in sndesign.it: un file alla volta con curl su FTPS, la pagina per ultima
       - name: Upload to Aruba
         working-directory: deploy
@@ -45,7 +51,7 @@ jobs:
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
-          for file in lib/.htaccess lib/RisultatoValidazione.php lib/CodiceFiscale.php app.php index.php; do
+          for file in lib/.htaccess lib/RisultatoValidazione.php lib/CodiceFiscale.php comuni.php comuni.txt app.php index.php; do
             echo "$file"
             curl -sS --fail --ssl-reqd --ftp-create-dirs --retry 3 --user "$FTP_USERNAME:$FTP_PASSWORD" \
               -T "$file" "ftp://ftplnx02.aruba.it/www.sndesign.it/codice-fiscale/$file"
@@ -58,4 +64,6 @@ jobs:
           curl -sS --fail -d 'azione=verifica&codice=LRNCST94B08F10QZ' "$url" | grep -q 'LRNCST94B08F104C'
           curl -sS --fail -d 'azione=calcola&cognome=Rossi&nome=Mario&data=1980-01-01&sesso=M&comune=H501' "$url" |
             grep -q 'RSSMRA80A01H501U'
+          curl -sS --fail -d 'azione=verifica&codice=RSSMRA80A01H501U' "$url" | grep -q 'ROMA (RM)'
+          curl -sS --fail "${url}comuni.txt" | grep -q '^ROMA (RM) H501$'
           test "$(curl -sS -o /dev/null -w '%{http_code}' "${url}lib/CodiceFiscale.php")" = 403

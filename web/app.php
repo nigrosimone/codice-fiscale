@@ -8,12 +8,58 @@ require $lib . '/CodiceFiscale.php';
 
 use NigroSimone\CodiceFiscale;
 
+// Elenco ANPR generato dal deploy (scripts/genera-comuni.php): senza, la pagina funziona coi soli codici
+$comuni = \is_file(__DIR__ . '/comuni.php') ? require __DIR__ . '/comuni.php' : [];
+
 /**
  * Escape per l'HTML
  */
 function e(?string $valore): string
 {
     return \htmlspecialchars((string) $valore, ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * Nome leggibile di un codice catastale, null se non e' nell'elenco
+ */
+function nomeComune(array $comuni, string $codice): ?string
+{
+    if (!isset($comuni[$codice])) {
+        return null;
+    }
+    [$nome, $provincia, $attivo] = $comuni[$codice];
+    $dettagli = \array_filter([$provincia, $attivo ? '' : 'soppresso']);
+
+    return $dettagli ? $nome . ' (' . \implode(', ', $dettagli) . ')' : $nome;
+}
+
+/**
+ * Codice catastale da quanto scritto nel campo: il codice in fondo, come nelle
+ * voci dell'elenco ("ROMA (RM) H501"), oppure il nome di un solo comune attivo
+ */
+function codiceComune(array $comuni, string $valore): string
+{
+    if (\preg_match('/(?:^|\s)([A-Za-z]\d{3})$/', $valore, $m)) {
+        return \strtoupper($m[1]);
+    }
+    if ($comuni === []) {
+        return $valore;
+    }
+
+    $nome = \strtoupper($valore);
+    $trovati = [];
+    foreach ($comuni as $codice => [$denominazione, , $attivo]) {
+        if ($attivo && $denominazione === $nome) {
+            $trovati[] = $codice;
+        }
+    }
+    if (\count($trovati) === 1) {
+        return $trovati[0];
+    }
+
+    throw new \InvalidArgumentException($trovati === []
+        ? 'Comune non trovato: sceglilo dall\'elenco o scrivi il codice catastale'
+        : 'Ci sono più comuni con questo nome: sceglilo dall\'elenco');
 }
 
 /**
@@ -62,7 +108,7 @@ if ($azione === 'calcola') {
                 campo('nome'),
                 $data,
                 campo('sesso'),
-                campo('comune')
+                codiceComune($comuni, campo('comune'))
             );
         } catch (\InvalidArgumentException $ex) {
             $erroreCalcolo = $ex->getMessage();
@@ -121,7 +167,15 @@ $sesso = campo('sesso');
   <dl>
     <dt>Sesso</dt><dd><?= $r->getSesso() === 'F' ? 'Femmina' : 'Maschio' ?></dd>
     <dt>Data di nascita</dt><dd><?= e($r->getDataNascita()->format('d/m/Y')) ?></dd>
-    <dt>Codice comune</dt><dd class="codice"><?= e($r->getComuneNascita()) ?></dd>
+    <dt>Luogo di nascita</dt><dd>
+      <span class="codice"><?= e($r->getComuneNascita()) ?></span>
+      <?php $nome = nomeComune($comuni, (string) $r->getComuneNascita()); ?>
+      <?php if ($nome !== null) : ?>
+      <span id="comune-nascita"><?= e($nome) ?></span>
+      <?php elseif ($comuni !== []) : ?>
+      <br><small>Codice non presente nell'elenco ANPR: può essere uno stato estero che non esiste più.</small>
+      <?php endif; ?>
+    </dd>
       <?php if ($verifica['base'] !== $verifica['codice']) : ?>
     <dt>Codice di base</dt><dd class="codice"><?= e($verifica['base']) ?></dd>
       <?php endif; ?>
@@ -169,9 +223,26 @@ $sesso = campo('sesso');
         </select>
       </div>
     </div>
+<?php if ($comuni !== []) : ?>
+    <label for="comune">Comune o stato estero di nascita, oppure il codice catastale</label>
+    <input id="comune" name="comune" list="elenco-comuni" required autocomplete="off" value="<?= e(campo('comune')) ?>">
+    <datalist id="elenco-comuni"></datalist>
+    <script>
+      // L'elenco (circa 10.000 voci) si carica al primo uso del campo e resta in cache
+      document.getElementById('comune').addEventListener('focus', function () {
+        fetch('comuni.txt').then(function (r) { return r.ok ? r.text() : ''; }).then(function (testo) {
+          var lista = document.getElementById('elenco-comuni');
+          testo.split('\n').forEach(function (voce) {
+            if (voce) { lista.appendChild(new Option(voce)); }
+          });
+        });
+      }, { once: true });
+    </script>
+<?php else : ?>
     <label for="comune">Codice catastale del comune o stato estero di nascita (per esempio H501 per Roma)</label>
     <input id="comune" name="comune" class="codice" maxlength="4" required pattern="[A-Za-z][0-9]{3}"
            value="<?= e(campo('comune')) ?>">
+<?php endif; ?>
     <button type="submit">Calcola</button>
   </form>
 <?php if ($calcolo !== null) : ?>
@@ -185,6 +256,9 @@ $sesso = campo('sesso');
 <footer>
   Fatto con la libreria open source
   <a href="https://github.com/nigrosimone/codice-fiscale">nigrosimone/codice-fiscale</a>.
+<?php if ($comuni !== []) : ?>
+  Elenco dei comuni e degli stati esteri: ANPR.
+<?php endif; ?>
 </footer>
 </body>
 </html>
