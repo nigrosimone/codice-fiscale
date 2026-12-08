@@ -34,7 +34,8 @@ Usa il dependency manager composer per installare `nigrosimone/codicefiscale`:
 composer require nigrosimone/codicefiscale
 ```
 
-Oppure scarica direttamente il sorgente [CodiceFiscale.php](https://github.com/nigrosimone/codice-fiscale/blob/master/src/CodiceFiscale.php)
+Oppure scarica direttamente i sorgenti [CodiceFiscale.php](https://github.com/nigrosimone/codice-fiscale/blob/master/src/CodiceFiscale.php)
+e [RisultatoValidazione.php](https://github.com/nigrosimone/codice-fiscale/blob/master/src/RisultatoValidazione.php)
 
 ## Uso
 
@@ -53,6 +54,22 @@ else
 ```
 
 Demo [online](https://phpsandbox.io/e/x/h1r2e)
+
+### Risultato immutabile
+
+`analizza()` fa la stessa validazione ma torna un oggetto `RisultatoValidazione` e non modifica
+`$cf`, quindi la stessa istanza si può usare per più codici senza che un risultato sovrascriva l'altro:
+
+```php
+$risultato = $cf->analizza('RSSMRA80A01H501U');
+
+$risultato->isValido();       // true
+$risultato->getErrore();      // null
+$risultato->getSesso();       // M
+$risultato->getDataNascita(); // DateTimeImmutable 1980-01-01
+```
+
+Per il codice numerico c'è `analizzaNumerico()`.
 
 ### Calcolo del codice fiscale
 

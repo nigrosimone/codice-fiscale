@@ -276,53 +276,12 @@ class CodiceFiscale
     ];
 
     /**
-     * Validità del codice fiscale
+     * Risultato dell'ultima validaCodiceFiscale() o validaCodiceFiscaleNumerico(),
+     * letto dai getter. Null se nessuna validazione e' ancora stata fatta.
      *
-     * @var bool
+     * @var RisultatoValidazione|null
      */
-    private bool $isValido = false;
-
-    /**
-     * Sesso del codice fiscale
-     *
-     * @var string|null
-     */
-    private ?string $sesso = null;
-
-    /**
-     * Comune di nascita del codice fiscale
-     *
-     * @var string|null
-     */
-    private ?string $comuneNascita = null;
-
-    /**
-     * Giorno di nascita del codice fiscale
-     *
-     * @var string|null
-     */
-    private ?string $giornoNascita = null;
-
-    /**
-     * Mese di nascita del codice fiscale
-     *
-     * @var string|null
-     */
-    private ?string $meseNascita = null;
-
-    /**
-     * Anno di nascita del codice fiscale
-     *
-     * @var string|null
-     */
-    private ?string $annoNascita = null;
-
-    /**
-     * Primo errore generato nel processo di validazione
-     *
-     * @var string|null
-     */
-    private ?string $errore = null;
+    private ?RisultatoValidazione $risultato = null;
 
     /**
      * Validatore opzionale del codice catastale.
@@ -334,7 +293,7 @@ class CodiceFiscale
      * disponga di quell'elenco lo puo' innestare qui.
      *
      * E' configurazione, non stato della singola validazione: resta impostato
-     * fra chiamate successive e resettaProprieta() non lo azzera.
+     * fra chiamate successive.
      *
      * @var \Closure|null
      */
@@ -347,7 +306,7 @@ class CodiceFiscale
      */
     public function getIsValido(): bool
     {
-        return $this->isValido;
+        return $this->risultato !== null && $this->risultato->isValido();
     }
 
     /**
@@ -357,7 +316,7 @@ class CodiceFiscale
      */
     public function getErrore(): ?string
     {
-        return $this->errore;
+        return $this->risultato !== null ? $this->risultato->getErrore() : null;
     }
 
     /**
@@ -367,7 +326,7 @@ class CodiceFiscale
      */
     public function getSesso(): ?string
     {
-        return $this->sesso;
+        return $this->risultato !== null ? $this->risultato->getSesso() : null;
     }
 
     /**
@@ -377,7 +336,7 @@ class CodiceFiscale
      */
     public function getComuneNascita(): ?string
     {
-        return $this->comuneNascita;
+        return $this->risultato !== null ? $this->risultato->getComuneNascita() : null;
     }
 
     /**
@@ -387,7 +346,7 @@ class CodiceFiscale
      */
     public function getAnnoNascita(): ?string
     {
-        return $this->annoNascita;
+        return $this->risultato !== null ? $this->risultato->getAnnoNascita() : null;
     }
 
     /**
@@ -397,7 +356,7 @@ class CodiceFiscale
      */
     public function getMeseNascita(): ?string
     {
-        return $this->meseNascita;
+        return $this->risultato !== null ? $this->risultato->getMeseNascita() : null;
     }
 
     /**
@@ -407,53 +366,19 @@ class CodiceFiscale
      */
     public function getGiornoNascita(): ?string
     {
-        return $this->giornoNascita;
+        return $this->risultato !== null ? $this->risultato->getGiornoNascita() : null;
     }
 
     /**
      * Torna la data di nascita completa del Codice Fiscale.
      *
-     * L'anno ha due cifre: il secolo e' scelto in modo che la data non sia
-     * successiva al riferimento, che di default e' oggi. Una persona nata piu'
-     * di 100 anni prima del riferimento ha quindi la data sbagliata di un secolo.
-     *
+     * @see RisultatoValidazione::getDataNascita()
      * @param \DateTimeInterface|null $riferimento
      * @return \DateTimeImmutable|null
      */
     public function getDataNascita(?\DateTimeInterface $riferimento = null): ?\DateTimeImmutable
     {
-        // Null anche per il codice numerico, che non contiene la data
-        if ($this->annoNascita === null) {
-            return null;
-        }
-
-        $riferimento = \DateTimeImmutable::createFromFormat(
-            '!Y-m-d',
-            ($riferimento ?? new \DateTimeImmutable())->format('Y-m-d')
-        );
-        $anno = (int) $riferimento->format('Y');
-        $anno += (int) $this->annoNascita - $anno % 100;
-
-        $data = $this->creaData($anno);
-        if ($data > $riferimento) {
-            $data = $this->creaData($anno - 100);
-        }
-
-        return $data;
-    }
-
-    /**
-     * Crea la data di nascita con l'anno indicato.
-     *
-     * @param int $anno
-     * @return \DateTimeImmutable
-     */
-    private function creaData(int $anno): \DateTimeImmutable
-    {
-        return \DateTimeImmutable::createFromFormat(
-            '!Y-m-d',
-            \sprintf('%04d-%s-%s', $anno, $this->meseNascita, $this->giornoNascita)
-        );
+        return $this->risultato !== null ? $this->risultato->getDataNascita($riferimento) : null;
     }
 
     /**
@@ -480,23 +405,34 @@ class CodiceFiscale
     }
 
     /**
-     * Valida il Codice Fiscale
+     * Valida il Codice Fiscale e conserva il risultato per i getter
      *
      * @param string $codiceFiscale
      * @return boolean
      */
     public function validaCodiceFiscale(string $codiceFiscale): bool
     {
-        $this->resettaProprieta();
+        $this->risultato = $this->analizza($codiceFiscale);
 
+        return $this->risultato->isValido();
+    }
+
+    /**
+     * Valida il Codice Fiscale e torna il risultato, senza modificare l'oggetto
+     *
+     * @param string $codiceFiscale
+     * @return RisultatoValidazione
+     */
+    public function analizza(string $codiceFiscale): RisultatoValidazione
+    {
         // Verifico che il Codice Fiscale sia valorizzato
         if ($codiceFiscale === "") {
-            return $this->impostaErrore(0);
+            return self::errore(0);
         }
 
         // Verifico che la lunghezza sia esattamente di 16 caratteri
         if (\strlen($codiceFiscale) !== self::LUNGHEZZA_CODICEFISCALE) {
-            return $this->impostaErrore(1);
+            return self::errore(1);
         }
 
         // Converto in maiuscolo
@@ -505,12 +441,12 @@ class CodiceFiscale
         // Controllo che la forma sia corretta: da qui in poi ogni carattere è garantito
         // essere una chiave valida delle tabelle di decodifica
         if (!\preg_match(self::REGEX_CODICEFISCALE, $codiceFiscale)) {
-            return $this->impostaErrore(2);
+            return self::errore(2);
         }
 
         // Il carattere di controllo è calcolato sulla forma omocodica, quindi sul codice NON normalizzato
         if (self::calcolaCarattereControllo($codiceFiscale) !== $codiceFiscale[15]) {
-            return $this->impostaErrore(4);
+            return self::errore(4);
         }
 
         // Sostituzione per risolvere eventuali omocodie.
@@ -527,7 +463,7 @@ class CodiceFiscale
                 continue;
             }
             if ($attesaCifra) {
-                return $this->impostaErrore(3);
+                return self::errore(3);
             }
             $codiceFiscaleAdattato[$posizione] = self::LISTA_DEC_OMOCODIA[$char];
         }
@@ -544,34 +480,32 @@ class CodiceFiscale
 
         // Verifico che il giorno sia compatibile con il mese di nascita
         if ($giornoNascita < 1 || $giornoNascita > self::LISTA_GIORNI_MESE[$meseNascita]) {
-            return $this->impostaErrore(5);
+            return self::errore(5);
         }
 
         // Il secolo non e' noto, ma un anno e' bisestile solo se le ultime due cifre
         // sono divisibili per 4: con le altre il 29 febbraio non esiste in nessun secolo
         $annoNascita = \substr($codiceFiscaleAdattato, 6, 2);
         if ($giornoNascita === 29 && $meseNascita === "02" && (int) $annoNascita % 4 !== 0) {
-            return $this->impostaErrore(5);
+            return self::errore(5);
         }
 
         $comuneNascita = \substr($codiceFiscaleAdattato, 11, 4);
 
         // Verifica opzionale del codice catastale contro un elenco esterno
         if ($this->validatoreComune !== null && !($this->validatoreComune)($comuneNascita)) {
-            return $this->impostaErrore(6);
+            return self::errore(6);
         }
 
-        $this->meseNascita = $meseNascita;
-        $this->giornoNascita = \sprintf("%02d", $giornoNascita);
-        $this->sesso = $sesso;
-        $this->comuneNascita = $comuneNascita;
-        $this->annoNascita = $annoNascita;
-
-        // Controlli terminati
-        $this->isValido = true;
-        $this->errore = null;
-
-        return true;
+        return new RisultatoValidazione(
+            true,
+            null,
+            $sesso,
+            $comuneNascita,
+            $annoNascita,
+            $meseNascita,
+            \sprintf("%02d", $giornoNascita)
+        );
     }
 
     /**
@@ -587,18 +521,29 @@ class CodiceFiscale
      */
     public function validaCodiceFiscaleNumerico(string $codiceFiscale): bool
     {
-        $this->resettaProprieta();
+        $this->risultato = $this->analizzaNumerico($codiceFiscale);
 
+        return $this->risultato->isValido();
+    }
+
+    /**
+     * Valida il codice fiscale numerico e torna il risultato, senza modificare l'oggetto
+     *
+     * @param string $codiceFiscale
+     * @return RisultatoValidazione
+     */
+    public function analizzaNumerico(string $codiceFiscale): RisultatoValidazione
+    {
         if ($codiceFiscale === "") {
-            return $this->impostaErrore(0);
+            return self::errore(0);
         }
 
         if (\strlen($codiceFiscale) !== 11) {
-            return $this->impostaErrore(1);
+            return self::errore(1);
         }
 
         if (!\ctype_digit($codiceFiscale) || $codiceFiscale === "00000000000") {
-            return $this->impostaErrore(2);
+            return self::errore(2);
         }
 
         $somma = 0;
@@ -614,12 +559,10 @@ class CodiceFiscale
         }
 
         if ((10 - $somma % 10) % 10 !== (int) $codiceFiscale[10]) {
-            return $this->impostaErrore(4);
+            return self::errore(4);
         }
 
-        $this->isValido = true;
-
-        return true;
+        return new RisultatoValidazione(true, null);
     }
 
     /**
@@ -693,7 +636,7 @@ class CodiceFiscale
     ): bool {
         $atteso = self::calcolaCodiceFiscale($cognome, $nome, $dataNascita, $sesso, $comuneNascita);
 
-        if (!(new self())->validaCodiceFiscale($codiceFiscale)) {
+        if (!(new self())->analizza($codiceFiscale)->isValido()) {
             return false;
         }
 
@@ -749,9 +692,9 @@ class CodiceFiscale
      */
     private static function verificaValidita(string $codiceFiscale): void
     {
-        $cf = new self();
-        if (!$cf->validaCodiceFiscale($codiceFiscale)) {
-            throw new \InvalidArgumentException((string) $cf->getErrore());
+        $risultato = (new self())->analizza($codiceFiscale);
+        if (!$risultato->isValido()) {
+            throw new \InvalidArgumentException((string) $risultato->getErrore());
         }
     }
 
@@ -822,32 +765,13 @@ class CodiceFiscale
     }
 
     /**
-     * Resetta le proprietà della classe
-     *
-     * @return void
-     */
-    private function resettaProprieta(): void
-    {
-        $this->isValido = false;
-        $this->sesso = null;
-        $this->comuneNascita = null;
-        $this->giornoNascita = null;
-        $this->meseNascita = null;
-        $this->annoNascita = null;
-        $this->errore = null;
-    }
-
-    /**
-     * Registra l'errore di validazione e torna sempre false
+     * Crea il risultato di una validazione fallita
      *
      * @param integer $errorNumber
-     * @return boolean
+     * @return RisultatoValidazione
      */
-    private function impostaErrore(int $errorNumber): bool
+    private static function errore(int $errorNumber): RisultatoValidazione
     {
-        $this->errore = self::LISTA_ERRORI[$errorNumber] ?? "Eccezione non gestita";
-        $this->isValido = false;
-
-        return false;
+        return new RisultatoValidazione(false, self::LISTA_ERRORI[$errorNumber] ?? "Eccezione non gestita");
     }
 }
