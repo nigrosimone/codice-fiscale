@@ -74,6 +74,17 @@ Torna `true` se il codice è valido e corrisponde ai dati, anche quando è omoco
 è fatto sul codice, quindi persone con le stesse terne (Rossi e Russo) o nate a 100 anni di
 distanza non si distinguono.
 
+### Omocodia
+
+```php
+CodiceFiscale::calcolaOmocodie('LRNCST94B08F104C');  // ['LRNCST94B08F10QZ', ..., 'LRNCSTVQBLUFMLQL']
+CodiceFiscale::calcolaCodiceBase('LRNCST94B08F10QZ'); // LRNCST94B08F104C
+```
+
+`calcolaOmocodie()` torna le 7 varianti emettibili, dal primo al settimo livello.
+`calcolaCodiceBase()` toglie l'omocodia. Entrambi accettano un codice di base o omocodico e
+lanciano una `InvalidArgumentException` se il codice non è valido.
+
 ### Validazione del codice catastale
 
 Le tre cifre del codice catastale non sono verificate: servirebbe l'elenco completo, e

@@ -53,7 +53,7 @@ class VerificaDatiAnagraficiTest extends TestCase
             "sesso diverso" => ["RSSMRA80A01H501U", "Rossi", "Mario", "1980-01-01", "F", "H501"],
             "comune diverso" => ["RSSMRA80A01H501U", "Rossi", "Mario", "1980-01-01", "M", "F205"],
             "codice non valido" => ["RSSMRA80A01H501A", "Rossi", "Mario", "1980-01-01", "M", "H501"],
-            "omocodia non canonica" => ["RSSMRA80A01H5L1U", "Rossi", "Mario", "1980-01-01", "M", "H501"],
+            "omocodia non canonica" => ["RSSMRA80A01H5L1F", "Rossi", "Mario", "1980-01-01", "M", "H501"],
         ];
     }
 

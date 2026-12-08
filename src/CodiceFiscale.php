@@ -597,14 +597,79 @@ class CodiceFiscale
             return false;
         }
 
-        // Il codice e' valido, quindi le lettere di omocodia sono gia' nella forma canonica
+        return self::rimuoviOmocodia($codiceFiscale) === $atteso;
+    }
+
+    /**
+     * Torna il codice fiscale di base, senza alterazione per omocodia.
+     *
+     * @param string $codiceFiscale
+     * @return string
+     * @throws \InvalidArgumentException se il codice non e' valido
+     */
+    public static function calcolaCodiceBase(string $codiceFiscale): string
+    {
+        self::verificaValidita($codiceFiscale);
+
+        return self::rimuoviOmocodia($codiceFiscale);
+    }
+
+    /**
+     * Torna le 7 varianti per omocodia del codice fiscale, dal primo al settimo livello.
+     *
+     * Le cifre sono sostituite da destra verso sinistra senza salti, come fa
+     * l'Agenzia delle Entrate, quindi le varianti emettibili sono solo 7.
+     * Il codice ricevuto puo' essere di base o gia' omocodico.
+     *
+     * @param string $codiceFiscale
+     * @return string[]
+     * @throws \InvalidArgumentException se il codice non e' valido
+     */
+    public static function calcolaOmocodie(string $codiceFiscale): array
+    {
+        self::verificaValidita($codiceFiscale);
+
+        $codice = self::rimuoviOmocodia($codiceFiscale);
+        $sostituzioni = \array_flip(self::LISTA_DEC_OMOCODIA);
+        $omocodie = [];
+        foreach (self::LISTA_SOST_OMOCODIA as $posizione) {
+            $codice[$posizione] = $sostituzioni[$codice[$posizione]];
+            $omocodie[] = \substr($codice, 0, 15) . self::calcolaCarattereControllo($codice);
+        }
+
+        return $omocodie;
+    }
+
+    /**
+     * Lancia un'eccezione con il messaggio di errore se il codice non e' valido.
+     *
+     * @param string $codiceFiscale
+     * @return void
+     * @throws \InvalidArgumentException
+     */
+    private static function verificaValidita(string $codiceFiscale): void
+    {
+        $cf = new self();
+        if (!$cf->validaCodiceFiscale($codiceFiscale)) {
+            throw new \InvalidArgumentException((string) $cf->getErrore());
+        }
+    }
+
+    /**
+     * Riporta le cifre alterate per omocodia e ricalcola il carattere di controllo.
+     *
+     * @param string $codiceFiscale codice gia' validato
+     * @return string
+     */
+    private static function rimuoviOmocodia(string $codiceFiscale): string
+    {
         $codiceFiscale = \strtoupper($codiceFiscale);
         foreach (self::LISTA_SOST_OMOCODIA as $posizione) {
             $codiceFiscale[$posizione] = self::LISTA_DEC_OMOCODIA[$codiceFiscale[$posizione]]
                 ?? $codiceFiscale[$posizione];
         }
 
-        return \substr($codiceFiscale, 0, 15) === \substr($atteso, 0, 15);
+        return \substr($codiceFiscale, 0, 15) . self::calcolaCarattereControllo($codiceFiscale);
     }
 
     /**
