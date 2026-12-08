@@ -5,7 +5,8 @@
 Libreria PHP per la validazione dei Codici Fiscali italiani a 16 caratteri con supporto per l'omocodia. Leggera (solo 10 KB) e veloce (1'000'000 di codici fiscali validati in 3 secondi).
 
 Oltre al carattere di controllo vengono verificati la forma del codice, il mese di nascita e la
-compatibilità del giorno con il mese. Le terne di cognome e nome sono validate nella struttura:
+compatibilità del giorno con il mese (il 29 febbraio solo se le ultime due cifre dell'anno sono
+divisibili per 4). Le terne di cognome e nome sono validate nella struttura:
 si costruiscono prendendo le consonanti nell'ordine, poi le vocali nell'ordine, riempiendo con `X`
 se le lettere disponibili sono meno di tre, quindi una vocale non può essere seguita da una
 consonante diversa dalla `X`. Sono ammesse 12.251 terne su 17.576, cioè meno della metà dei
@@ -84,6 +85,17 @@ CodiceFiscale::calcolaCodiceBase('LRNCST94B08F10QZ'); // LRNCST94B08F104C
 `calcolaOmocodie()` torna le 7 varianti emettibili, dal primo al settimo livello.
 `calcolaCodiceBase()` toglie l'omocodia. Entrambi accettano un codice di base o omocodico e
 lanciano una `InvalidArgumentException` se il codice non è valido.
+
+### Data di nascita
+
+```php
+$cf->validaCodiceFiscale('RSSMRA80A01H501U');
+$cf->getDataNascita(); // DateTimeImmutable 1980-01-01
+```
+
+L'anno nel codice ha due cifre: il secolo è scelto in modo che la data non sia nel futuro. Si può
+passare una data di riferimento diversa da oggi, per esempio `getDataNascita(new DateTime('1990-01-01'))`.
+Per chi ha più di 100 anni la data risulta sbagliata di un secolo.
 
 ### Validazione del codice catastale
 

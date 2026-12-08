@@ -224,8 +224,7 @@ class CodiceFiscale
     /**
      * Numero massimo di giorni per ogni mese.
      *
-     * Febbraio ammette il 29 perche' l'anno di nascita e' espresso su due cifre e
-     * il secolo non e' determinabile, quindi la bisestilita' non e' verificabile.
+     * Febbraio ammette il 29, che e' poi verificato sull'anno a parte.
      */
     private const LISTA_GIORNI_MESE = [
         "01" => 31,
@@ -412,6 +411,51 @@ class CodiceFiscale
     }
 
     /**
+     * Torna la data di nascita completa del Codice Fiscale.
+     *
+     * L'anno ha due cifre: il secolo e' scelto in modo che la data non sia
+     * successiva al riferimento, che di default e' oggi. Una persona nata piu'
+     * di 100 anni prima del riferimento ha quindi la data sbagliata di un secolo.
+     *
+     * @param \DateTimeInterface|null $riferimento
+     * @return \DateTimeImmutable|null
+     */
+    public function getDataNascita(?\DateTimeInterface $riferimento = null): ?\DateTimeImmutable
+    {
+        if (!$this->isValido) {
+            return null;
+        }
+
+        $riferimento = \DateTimeImmutable::createFromFormat(
+            '!Y-m-d',
+            ($riferimento ?? new \DateTimeImmutable())->format('Y-m-d')
+        );
+        $anno = (int) $riferimento->format('Y');
+        $anno += (int) $this->annoNascita - $anno % 100;
+
+        $data = $this->creaData($anno);
+        if ($data > $riferimento) {
+            $data = $this->creaData($anno - 100);
+        }
+
+        return $data;
+    }
+
+    /**
+     * Crea la data di nascita con l'anno indicato.
+     *
+     * @param int $anno
+     * @return \DateTimeImmutable
+     */
+    private function creaData(int $anno): \DateTimeImmutable
+    {
+        return \DateTimeImmutable::createFromFormat(
+            '!Y-m-d',
+            \sprintf('%04d-%s-%s', $anno, $this->meseNascita, $this->giornoNascita)
+        );
+    }
+
+    /**
      * Innesta un validatore per il codice catastale, o lo rimuove passando null.
      *
      * Il callable riceve il codice catastale di 4 caratteri gia' risolto da
@@ -502,6 +546,13 @@ class CodiceFiscale
             return $this->impostaErrore(5);
         }
 
+        // Il secolo non e' noto, ma un anno e' bisestile solo se le ultime due cifre
+        // sono divisibili per 4: con le altre il 29 febbraio non esiste in nessun secolo
+        $annoNascita = \substr($codiceFiscaleAdattato, 6, 2);
+        if ($giornoNascita === 29 && $meseNascita === "02" && (int) $annoNascita % 4 !== 0) {
+            return $this->impostaErrore(5);
+        }
+
         $comuneNascita = \substr($codiceFiscaleAdattato, 11, 4);
 
         // Verifica opzionale del codice catastale contro un elenco esterno
@@ -513,7 +564,7 @@ class CodiceFiscale
         $this->giornoNascita = \sprintf("%02d", $giornoNascita);
         $this->sesso = $sesso;
         $this->comuneNascita = $comuneNascita;
-        $this->annoNascita = \substr($codiceFiscaleAdattato, 6, 2);
+        $this->annoNascita = $annoNascita;
 
         // Controlli terminati
         $this->isValido = true;

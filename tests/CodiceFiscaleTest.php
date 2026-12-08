@@ -123,10 +123,12 @@ class CodiceFiscaleTest extends TestCase
             [
                 "RSSLRA80A41H501X"
             ],
-            // Il 29 febbraio deve restare valido: l'anno è su due cifre, quindi
-            // il secolo (e la bisestilità) non sono determinabili
+            // Il 29 febbraio è valido se le ultime due cifre dell'anno sono divisibili per 4
             [
-                "RSSMRA85B29A056W"
+                "RSSMRA84B29A056V"
+            ],
+            [
+                "RSSMRA00B29A056Z"
             ]
         ];
     }
@@ -134,6 +136,13 @@ class CodiceFiscaleTest extends TestCase
     public function badDataProvider(): array
     {
         return [
+            // 29 febbraio di un anno che non è bisestile in nessun secolo
+            [
+                "RSSMRA85B29A056W"
+            ],
+            [
+                "RSSMRA85B69A056A"
+            ],
             [
                 ""
             ],
