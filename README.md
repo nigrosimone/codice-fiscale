@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/nigrosimone/codice-fiscale/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/nigrosimone/codice-fiscale/actions/workflows/ci.yml) [![Coverage Status](https://coveralls.io/repos/github/nigrosimone/codice-fiscale/badge.svg?branch=master)](https://coveralls.io/github/nigrosimone/codice-fiscale?branch=master)
 
-Libreria PHP per la validazione dei Codici Fiscali italiani a 16 caratteri con supporto per l'omocodia. Leggera (solo 10 KB) e veloce (1'000'000 di codici fiscali validati in 3 secondi).
+Libreria PHP per la validazione dei Codici Fiscali italiani a 16 caratteri con supporto per l'omocodia. Leggera (circa 30 KB, senza dipendenze) e veloce (1'000'000 di codici fiscali validati in 3 secondi).
 
 Oltre al carattere di controllo vengono verificati la forma del codice, il mese di nascita e la
 compatibilità del giorno con il mese (il 29 febbraio solo se le ultime due cifre dell'anno sono
