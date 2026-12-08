@@ -422,7 +422,8 @@ class CodiceFiscale
      */
     public function getDataNascita(?\DateTimeInterface $riferimento = null): ?\DateTimeImmutable
     {
-        if (!$this->isValido) {
+        // Null anche per il codice numerico, che non contiene la data
+        if ($this->annoNascita === null) {
             return null;
         }
 
@@ -569,6 +570,54 @@ class CodiceFiscale
         // Controlli terminati
         $this->isValido = true;
         $this->errore = null;
+
+        return true;
+    }
+
+    /**
+     * Valida il codice fiscale numerico di 11 cifre: quello dei soggetti diversi
+     * dalle persone fisiche e quello provvisorio.
+     *
+     * Le prime 10 cifre non sono verificate, l'ultima e' il carattere di controllo
+     * (cifre in posizione pari raddoppiate, meno 9 se superano 9). I getter dei
+     * dati anagrafici restano null.
+     *
+     * @param string $codiceFiscale
+     * @return bool
+     */
+    public function validaCodiceFiscaleNumerico(string $codiceFiscale): bool
+    {
+        $this->resettaProprieta();
+
+        if ($codiceFiscale === "") {
+            return $this->impostaErrore(0);
+        }
+
+        if (\strlen($codiceFiscale) !== 11) {
+            return $this->impostaErrore(1);
+        }
+
+        if (!\ctype_digit($codiceFiscale) || $codiceFiscale === "00000000000") {
+            return $this->impostaErrore(2);
+        }
+
+        $somma = 0;
+        for ($i = 0; $i < 10; $i++) {
+            $cifra = (int) $codiceFiscale[$i];
+            if ($i % 2 === 1) {
+                $cifra *= 2;
+                if ($cifra > 9) {
+                    $cifra -= 9;
+                }
+            }
+            $somma += $cifra;
+        }
+
+        if ((10 - $somma % 10) % 10 !== (int) $codiceFiscale[10]) {
+            return $this->impostaErrore(4);
+        }
+
+        $this->isValido = true;
 
         return true;
     }

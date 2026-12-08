@@ -86,6 +86,15 @@ CodiceFiscale::calcolaCodiceBase('LRNCST94B08F10QZ'); // LRNCST94B08F104C
 `calcolaCodiceBase()` toglie l'omocodia. Entrambi accettano un codice di base o omocodico e
 lanciano una `InvalidArgumentException` se il codice non è valido.
 
+### Codice fiscale numerico
+
+```php
+$cf->validaCodiceFiscaleNumerico('06363391001'); // true
+```
+
+Valida il codice di 11 cifre di società ed enti, e quello provvisorio. È verificata solo la cifra
+di controllo, e i getter dei dati anagrafici restano `null`.
+
 ### Data di nascita
 
 ```php
