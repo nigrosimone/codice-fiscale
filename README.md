@@ -1,6 +1,6 @@
 # Codice Fiscale PHP
 
-[![CI](https://github.com/nigrosimone/codice-fiscale/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/nigrosimone/codice-fiscale/actions/workflows/ci.yml) [![Coverage Status](https://coveralls.io/repos/github/nigrosimone/codice-fiscale/badge.svg?branch=master)](https://coveralls.io/github/nigrosimone/codice-fiscale?branch=master)
+[![CI](https://github.com/nigrosimone/codice-fiscale/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/nigrosimone/codice-fiscale/actions/workflows/ci.yml) [![Coverage Status](https://coveralls.io/repos/github/nigrosimone/codice-fiscale/badge.svg?branch=master)](https://coveralls.io/github/nigrosimone/codice-fiscale?branch=master) [![Packagist Version](https://img.shields.io/packagist/v/nigrosimone/codicefiscale)](https://packagist.org/packages/nigrosimone/codicefiscale) [![Download](https://img.shields.io/packagist/dt/nigrosimone/codicefiscale)](https://packagist.org/packages/nigrosimone/codicefiscale)
 
 Libreria PHP per la validazione dei Codici Fiscali italiani a 16 caratteri con supporto per l'omocodia. Leggera (circa 30 KB, senza dipendenze) e veloce (1'000'000 di codici fiscali validati in 3 secondi).
 
