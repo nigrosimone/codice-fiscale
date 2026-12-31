@@ -125,6 +125,27 @@ $sesso = campo('sesso');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Codice fiscale: verifica e calcolo</title>
 <meta name="description" content="Verifica e calcola il codice fiscale italiano, anche omocodico.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "@id": "https://www.sndesign.it/codice-fiscale/#app",
+  "name": "Codice fiscale: verifica e calcolo",
+  "description": "Verifica e calcola il codice fiscale italiano, anche omocodico.",
+  "url": "https://www.sndesign.it/codice-fiscale/",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "inLanguage": "it",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.sndesign.it/#person",
+    "name": "Simone Nigro",
+    "url": "https://www.sndesign.it/"
+  }
+}
+</script>
 <style>
   :root { color-scheme: light dark; --bordo: #8884; --ok: #1a7f37; --ko: #cf222e; }
   * { box-sizing: border-box; }
