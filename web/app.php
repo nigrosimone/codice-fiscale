@@ -125,6 +125,7 @@ $sesso = campo('sesso');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Codice fiscale: verifica e calcolo</title>
 <meta name="description" content="Verifica e calcola online il codice fiscale italiano, anche omocodico: controllo del codice a 16 caratteri o 11 cifre e calcolo dai dati anagrafici.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -148,8 +149,9 @@ $sesso = campo('sesso');
 </script>
 <style>
   :root { color-scheme: light dark; --bordo: #8884; --ok: #1a7f37; --ko: #cf222e; }
+  @media (prefers-color-scheme: dark) { :root { --ok: #3fb950; --ko: #ff7b72; } }
   * { box-sizing: border-box; }
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  body { background: Canvas; font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
   h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
   h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
   section { border: 1px solid var(--bordo); border-radius: .5rem; padding: 1rem; margin: 1.25rem 0; }
@@ -164,10 +166,11 @@ $sesso = campo('sesso');
   dt { opacity: .7; }
   dd { margin: 0; }
   ol { margin: .25rem 0 0; padding-left: 1.5rem; }
-  small, footer { opacity: .7; font-size: .85rem; }
+  small, footer { opacity: .8; font-size: .85rem; }
 </style>
 </head>
 <body>
+<main>
 <h1>Codice fiscale</h1>
 <p><small>I dati non vengono salvati.</small></p>
 
@@ -273,6 +276,7 @@ $sesso = campo('sesso');
   <p class="ko"><?= e($erroreCalcolo) ?></p>
 <?php endif; ?>
 </section>
+</main>
 
 <footer>
   Fatto con la libreria open source
