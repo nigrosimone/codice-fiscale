@@ -124,14 +124,14 @@ $sesso = campo('sesso');
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Codice fiscale: verifica e calcolo</title>
-<meta name="description" content="Verifica e calcola il codice fiscale italiano, anche omocodico.">
+<meta name="description" content="Verifica e calcola online il codice fiscale italiano, anche omocodico: controllo del codice a 16 caratteri o 11 cifre e calcolo dai dati anagrafici.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "@id": "https://www.sndesign.it/codice-fiscale/#app",
   "name": "Codice fiscale: verifica e calcolo",
-  "description": "Verifica e calcola il codice fiscale italiano, anche omocodico.",
+  "description": "Verifica e calcola online il codice fiscale italiano, anche omocodico: controllo del codice a 16 caratteri o 11 cifre e calcolo dai dati anagrafici.",
   "url": "https://www.sndesign.it/codice-fiscale/",
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Any",
